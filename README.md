@@ -3,7 +3,7 @@
 **Aktualne założenia FUZ/Fione/Cybermax (18 grudnia 2026): [standard resolverów](docs/RESOLVER-STANDARD.md).**
 Starsze raporty i snapshoty opisują historię; nowe wdrożenia zaczynaj od wspólnej polityki.
 
-**CERT Polska działa na wszystkich sześciu resolverach.** Aktualizator sprawdza listę co 5 minut, porównuje SHA-256 i przeładowuje strefę tylko po zmianie aktywnych domen. [Integracja CERT RPZ](docs/CERT-RPZ.md).
+**CERT Polska działa na ośmiu resolverach FUZ, Fione, Cybermax i Aronet.** Aktualizator sprawdza listę co 5 minut, porównuje SHA-256 i przeładowuje strefę tylko po zmianie aktywnych domen. [Integracja CERT RPZ](docs/CERT-RPZ.md). Aronet obsługuje klasyczny DNS IPv4 oraz publiczne reverse DNS; [migracja Aronet](docs/ARONET-RPZ-2026-12-18.md).
 
 
 Nowe instalacje Cybermax z 4 listopada 2026: [uzupełnienie instalatora](docs/DNS-EXTENSIONS-INSTALL.md),

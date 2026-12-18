@@ -1,9 +1,10 @@
 # Aktualizator Listy Ostrzeżeń CERT Polska
 
-Integracja z BIND 9 uruchomiona na wszystkich sześciu resolverach Fione, FUZ
-i Cybermax 18 grudnia 2026. Wyniki odbioru oraz kopie opisują
+Integracja z BIND 9 uruchomiona na ośmiu resolverach Fione, FUZ, Cybermax
+i Aronet 18 grudnia 2026. Wyniki odbioru oraz kopie opisują
 [raport Fione](FIONE-CERT-RPZ-2026-12-18.md) i
-[raport FUZ/Cybermax](FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md).
+[raport FUZ/Cybermax](FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md) oraz
+[raport Aronet](ARONET-RPZ-2026-12-18.md).
 Szablony stref są dostępne w `bind/dns1/named.conf.cert-rpz` i
 `bind/dns2/named.conf.cert-rpz`.
 
@@ -56,7 +57,9 @@ named-checkzone rpz.cert.pl /etc/bind/rpz/cert.rpz
 Przenieś klucz bezpiecznie na secondary, z tymi samymi uprawnieniami. Na obu
 hostach zainstaluj odpowiedni szablon `named.conf.cert-rpz` jako
 `/etc/bind/named.conf.cert-rpz`, root:bind 0640, zastępując `DNS1_IPV4` lub
-`DNS2_IPV4` rzeczywistym adresem peer. Na secondary katalog
+`DNS2_IPV4` rzeczywistym adresem peer. Na mieszanym resolverze i publicznym serwerze
+autorytatywnym (Aronet) dodaj w obu strefach `allow-query { klienci_sieci; };`,
+zachowując publiczny dostęp do stref odwrotnych. Na secondary katalog
 `/var/cache/bind/rpz` musi należeć do bind:bind. Dodaj do lokalnej konfiguracji
 stref include `/etc/bind/named.conf.cert-rpz`. Najpierw sprawdź
 `named-checkconf` i wykonaj `rndc reconfig` na primary bez włączania polityki.

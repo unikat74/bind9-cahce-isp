@@ -2,6 +2,8 @@
 
 **Aktualne założenia FUZ/Fione/Cybermax (18 grudnia 2026): [standard resolverów](RESOLVER-STANDARD.md).**
 Starsze raporty i snapshoty opisują historię; nowe wdrożenia zaczynaj od wspólnej polityki.
+Aronet ma aktywne RPZ antyhazard i CERT oraz publiczne reverse DNS.
+[Odbiór Aronet](ARONET-RPZ-2026-12-18.md).
 
 Aktualny stan FUZ/Fione/Cybermax: cache 2 GiB, rekursja 10000, TCP 1000; firewall
 DNS/NTP, allow-query do ACL klientów, trzy TSIG i uwierzytelnione NOTIFY,

@@ -53,6 +53,15 @@ forwardery IPv4: sondy Google/Cloudflare IPv6 zwracały timeout na obu hostach.
 NTP Fione zachowuje m.in. 172.31.254.3/32, ale nie dostaje automatycznie prywatnych
 sieci DNS. Wyjątek 78.31.90.144/32 jest tylko dla SSH Fione; nie rozszerza NTP/DNS.
 
+## Aronet — resolver i publiczne reverse DNS
+
+Aronet ma odrębną konfigurację ze względu na publiczne strefy odwrotne.
+18 grudnia 2026 wdrożono RPZ antyhazard i CERT oraz przygotowano ThreatFox
+do aktywacji po uzyskaniu klucza API. Globalny `allow-query { any; };` jest
+wymagany dla autorytatywnego DNS. Rekursja i cache są ograniczone ACL, a
+każda strefa RPZ ma dodatkowe `allow-query { klienci_sieci; };`.
+Szczegóły: [ARONET-RPZ-2026-12-18.md](ARONET-RPZ-2026-12-18.md).
+
 ## Nowa instalacja
 
 Najpierw bazowy Debian/BIND/TLS według INSTALL.md. Potem nowy, wspólny etap:
