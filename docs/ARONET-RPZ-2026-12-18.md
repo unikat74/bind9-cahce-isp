@@ -65,7 +65,7 @@ Po migracji antyhazardu i kontrolowanym restarcie odczytano odpowiednio
 309064 i 317324 KiB, z `MemAvailable` około 3 GiB na każdym hoście. Pomiary
 obejmują wpływ kontrolowanego restartu, aktualnych stref i nowego cache.
 
-## Logowanie RPZ, 18 grudnia 2026, 13:53
+## Logowanie RPZ, 18 grudnia 2026, 13:53 (etap historyczny)
 
 Do istniejącego bloku `logging` na obu hostach dołączono `rpz_file` z
 `file "/var/log/named/rpz.log" size unlimited`, `severity info`, `print-time yes`
@@ -87,6 +87,11 @@ wspólnym standardem. Log ma bind:bind 0640. Potwierdzono rzeczywisty zapis
 zdarzenia CERT przed i po wymuszonej rotacji oraz nowy wpis antyhazardu.
 Fail2Ban monitorował nadal `/var/log/named/security.log`. Publiczny reverse
 DNS odpowiadał po UDP/TCP z Fione.
+
+O 13:56 konfigurację zastąpiono pełnym wspólnym standardem obu logów.
+Wyłączono rotację natywną security.log, a logrotate obejmuje teraz security.log
+oraz rpz.log. Test obu nowych plików po rotacji i kopie opisuje
+[raport wspólny dla ośmiu resolverów](DNS-LOG-ROTATION-2026-12-18.md).
 
 Kopie `named.conf` sprzed dołączenia logowania RPZ:
 

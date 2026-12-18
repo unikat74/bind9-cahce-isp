@@ -29,6 +29,7 @@ czytać ich wszystkich po kolei.
 | Wdrożenie CERT Polska w Fione i wynik odbioru | [FIONE-CERT-RPZ-2026-12-18.md](FIONE-CERT-RPZ-2026-12-18.md) |
 | Wdrożenie CERT Polska w FUZ/Cybermax i wynik odbioru | [FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md](FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md) |
 | Aronet: migracja antyhazardu, CERT Polska i publiczny reverse DNS | [ARONET-RPZ-2026-12-18.md](ARONET-RPZ-2026-12-18.md) |
+| Wspólny standard logów i rotacji ośmiu resolverów | [DNS-LOG-ROTATION-2026-12-18.md](DNS-LOG-ROTATION-2026-12-18.md) |
 | Diagnostyka obciążenia i zwiększanie limitów | [`DIAGNOSTICS-CAPACITY.md`](DIAGNOSTICS-CAPACITY.md) |
 | Zgodność klientów, w tym starszy MikroTik | [`CLIENT-COMPATIBILITY.md`](CLIENT-COMPATIBILITY.md) |
 | Historia migracji hazardu, IDN i rollback | [`HAZARD-RPZ-MIGRATION.md`](HAZARD-RPZ-MIGRATION.md) |

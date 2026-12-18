@@ -57,10 +57,11 @@ rpz QNAME Local-Data rewrite test-rpz.hole.cert.pl/A/IN via test-rpz.hole.cert.p
 W zapisie BIND są również czas, adres i port klienta, nazwa oraz typ zapytania.
 Wszystkie strefy RPZ korzystają z jednego pliku i mechanizmu rotacji,
 co umożliwia rozróżnianie źródeł blokad bez uruchamiania dodatkowego logowania
-wszystkich zapytań DNS. FUZ, Fione i Cybermax mają wspólną rotację plików
-security i RPZ; w Aronet rotacja RPZ jest odrębna od istniejącej rotacji
-natywnej security.log. Zdarzenia diagnostyczne są wpisami testowymi, a nie
-dowodem liczby rzeczywistych incydentów klientów.
+wszystkich zapytań DNS. FUZ, Fione, Cybermax i Aronet używają identycznej
+konfiguracji obu logów BIND i rotacji. Szczegóły oraz wyniki kontroli
+zawiera [wspólny standard logów](DNS-LOG-ROTATION-2026-12-18.md).
+Zdarzenia diagnostyczne są wpisami testowymi, a nie dowodem liczby rzeczywistych
+incydentów klientów.
 
 ## Dołączenie do istniejącej pary resolverów
 

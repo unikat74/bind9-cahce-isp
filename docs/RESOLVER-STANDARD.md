@@ -17,7 +17,8 @@ jest zanonimizowanym, historycznym snapshotem — nie źródłem nowej instalacj
 | SSH IPv4 | 5 prób/10 min, ban 1h, narastanie ×2 do 7 dni |
 | SSH IPv6 | Osobny jail, 5 prób/60 min, ban 1d, narastanie ×2 do 7 dni |
 | Wyjątki | Domowy administrator 188.137.37.190/32 w DNS, NTP i SSH |
-| Logi | security.log dla Fail2Ban, rpz.log dla trzech RPZ; severity info |
+| Logi | /var/log/named/security.log dla Fail2Ban, /var/log/named/rpz.log dla wszystkich RPZ; severity info, print-time yes |
+| Uprawnienia logów | /var/log/named bind:bind 0750, oba pliki bind:bind 0640 |
 | Rotacja | logrotate daily + maxsize 20M, 7 archiwów, compress/delaycompress |
 | Kontrola rozmiaru | Co godzinę, osobny timer i plik stanu; próg nie jest twardym limitem |
 | Antyhazard | Tylko dns1, 06:00 i 18:00 Europe/Warsaw, bez losowego opóźnienia |
@@ -38,6 +39,14 @@ ACL portów DNS. Ochrona przed przeciążeniem łącza nadal wymaga ochrony upst
 7 archiwów nie oznacza gwarantowanych 7 dni przy rotacji rozmiarowej.
 Najnowsze archiwum zostaje nieskompresowane do kolejnej rotacji, aby Fail2Ban
 mógł dokończyć odczyt. Nie uruchamiamy równolegle natywnej rotacji BIND.
+
+## Wspólny standard logów wszystkich resolverów
+
+Każda para, także Aronet, korzysta z tych samych czterech plików konfiguracji
+logowania i rotacji. Przy wdrożeniu oraz aktualizacji sprawdź ich zgodność
+z repozytorium, prawa dostępu obu aktywnych logów, działanie timera, zapis
+zdarzeń po rotacji i odczyt security.log przez Fail2Ban.
+[Odbiór wspólnego standardu logów](DNS-LOG-ROTATION-2026-12-18.md).
 
 ## Co celowo różni sieci
 
@@ -60,9 +69,9 @@ Aronet ma odrębną konfigurację ze względu na publiczne strefy odwrotne.
 do aktywacji po uzyskaniu klucza API. Globalny `allow-query { any; };` jest
 wymagany dla autorytatywnego DNS. Rekursja i cache są ograniczone ACL, a
 każda strefa RPZ ma dodatkowe `allow-query { klienci_sieci; };`. Logowanie
-wszystkich RPZ trafia do `/var/log/named/rpz.log` z tą samą rotacją jak w pozostałych
-sieciach. Aronet stosuje osobną rotację RPZ i natywną rotację security.log
-obsługiwaną przez istniejący jail Fail2Ban.
+wszystkich RPZ trafia do `/var/log/named/rpz.log`. Aronet, Fione, FUZ i Cybermax
+korzystają z identycznego pliku konfiguracji logowania i wspólnej rotacji
+security.log oraz rpz.log, z odczytem security przez Fail2Ban.
 Szczegóły: [ARONET-RPZ-2026-12-18.md](ARONET-RPZ-2026-12-18.md).
 
 ## Nowa instalacja
