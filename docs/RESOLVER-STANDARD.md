@@ -1,6 +1,6 @@
 # Obowiązujący standard resolverów FUZ, Fione i Cybermax
 
-Uzgodniony 15 listopada 2026. Ten dokument i `installer/resolver_policy.py`
+Uzgodniony 15 listopada 2026, rozszerzony o CERT Polska 18 grudnia 2026. Ten dokument i `installer/resolver_policy.py`
 określają aktualne założenia. Raporty z datą opisują historię, a `servers/`
 jest zanonimizowanym, historycznym snapshotem — nie źródłem nowej instalacji.
 
@@ -17,17 +17,18 @@ jest zanonimizowanym, historycznym snapshotem — nie źródłem nowej instalacj
 | SSH IPv4 | 5 prób/10 min, ban 1h, narastanie ×2 do 7 dni |
 | SSH IPv6 | Osobny jail, 5 prób/60 min, ban 1d, narastanie ×2 do 7 dni |
 | Wyjątki | Domowy administrator 188.137.37.190/32 w DNS, NTP i SSH |
-| Logi | security.log dla Fail2Ban, rpz.log dla obu RPZ; severity info |
+| Logi | security.log dla Fail2Ban, rpz.log dla trzech RPZ; severity info |
 | Rotacja | logrotate daily + maxsize 20M, 7 archiwów, compress/delaycompress |
 | Kontrola rozmiaru | Co godzinę, osobny timer i plik stanu; próg nie jest twardym limitem |
 | Antyhazard | Tylko dns1, 06:00 i 18:00 Europe/Warsaw, bez losowego opóźnienia |
 | ThreatFox | Tylko dns1, 03:17 Europe/Warsaw + losowo 0–20 min |
+| CERT Polska | Tylko dns1, co 5 minut; SHA-256 aktywnych domen, reload wyłącznie po zmianie |
 | Pominięte uruchomienie | Persistent=true dla timerów RPZ i logrotate |
-| Transfery i NOTIFY | Dwa różne klucze TSIG: hazard-rpz-xfr i threatfox-rpz-xfr; klucze nie działają zamiennie |
+| Transfery i NOTIFY | Trzy odrębne klucze TSIG: hazard-rpz-xfr, threatfox-rpz-xfr, cert-rpz-xfr; klucze nie działają zamiennie |
 | DoQ | dnsdist → PROXYv2 → BIND 127.0.0.1:5300; health check localhost. A |
 | localhost | Lokalna autorytatywna strefa: A 127.0.0.1, AAAA ::1, bez forwardowania |
 | DNSCrypt | Osobny encrypted-dns-server; UDP/TCP 8443; stan providera zachowywany |
-| DNSSEC/RPZ | DNSSEC auto, ThreatFox NXDOMAIN przed antyhazardem policy given |
+| DNSSEC/RPZ | DNSSEC auto, kolejność ThreatFox NXDOMAIN, antyhazard policy given, CERT policy given (sinkhole) |
 
 Firewall zarządza tylko `inet isp_dns`; reload nie usuwa DoQ, DNSCrypt ani
 Fail2Ban. Drop-in ExecStop usuwa wyłącznie własną tabelę. Nie używamy globalnego
@@ -82,7 +83,7 @@ Istniejące inline logging lub konkurencyjne wpisy logrotate powodują odmowę
 instalacji: najpierw przygotuj migrację z --output i kopią aktualnych plików.
 Nie uruchamiamy instalatora ponownie na produkcji tylko w celu testowania go.
 
-Następnie DoQ, DNSCrypt i RPZ według DNS-EXTENSIONS-INSTALL.md. Inventory
+Następnie DoQ, DNSCrypt i RPZ według DNS-EXTENSIONS-INSTALL.md, w tym osobny etap [CERT Polska](CERT-RPZ.md). Inventory
 frontendów musi zawierać pełną ACL profilu wraz z administratorami i loopback;
 preflight porównuje ją z BIND. Nie zmieniaj istniejącego providera/instancji
 DNSCrypt (historyczny dns2 Fione ma isp-dnscrypt-test i dns2-test.fione.pl).
@@ -93,14 +94,17 @@ Zewnętrzną rezolucję sprawdzamy osobnym zapytaniem monitorującym.
 
 ## RPZ i migracje istniejących hostów
 
-Nowa wspólna instalacja RPZ wymaga **dwóch** plików TSIG. Generuj je tylko na
+Nowa wspólna instalacja RPZ wymaga **trzech** plików TSIG. Generuj je tylko na
 primary, osobno, z umask 077; ustaw root:bind 0640 i przenieś bez wyświetlania
 na secondary. Istniejących kluczy nie regeneruj. ThreatFox bootstrap zarządza
-wyłącznie ThreatFox; nie zmienia klucza hazardu.
+wyłącznie ThreatFox; nie zmienia pozostałych kluczy. CERT Polska ma osobne
+szablony primary/secondary, aktualizator, timer i IXFR z dziennikiem
+w `/var/cache/bind/cert.rpz.jnl`. Instalację oraz wyniki dla wszystkich trzech
+par opisuje [CERT-RPZ.md](CERT-RPZ.md).
 
 Przy rozdzielaniu starego wspólnego TSIG: dodaj nowy klucz na dns2, przejściowo
 dopuść oba dla hazardu na primary, przełącz podpis NOTIFY i primary/key na dns2,
-sprawdź transfer, następnie usuń stary klucz z uprawnień hazardu. Dla obu stref
+sprawdź transfer, następnie usuń stary klucz z uprawnień hazardu. Dla każdej strefy
 secondary wymaga allow-notify z właściwym kluczem; allow-transfer none.
 
 Przy migracji logów: usuń tylko stary blok logging/konkurencyjną rotację po
@@ -108,7 +112,7 @@ wykonaniu kopii; nie kasuj historii. Po realnej rotacji sprawdź nowe wpisy
 security i RPZ, odczyt Fail2Ban oraz gzip -t. Nie używaj copytruncate.
 
 Kolejność każdej zmiany: dns2 → odbiór → dns1. Odbiór: DNS UDP/TCP, DoT/DoH,
-DoQ i DNSCrypt UDP/TCP po obu rodzinach; AD, SERVFAIL, obie RPZ, seriale,
+DoQ i DNSCrypt UDP/TCP po obu rodzinach; AD, SERVFAIL, wszystkie RPZ, seriale,
 transfery TSIG oraz odrzucenia z obcej sieci potwierdzone licznikami. NTP:
 prawdziwa odpowiedź z dozwolonej sieci, DROP obcej i nadal świeża synchronizacja
 upstream. SSH: separacja rodzin, zachowane bany i wyjątki, ban/unban testowego

@@ -1,7 +1,9 @@
 # BIND 9 cache resolver dla ISP
 
-**Aktualne założenia FUZ/Fione/Cybermax (15 listopada 2026): [standard resolverów](docs/RESOLVER-STANDARD.md).**
+**Aktualne założenia FUZ/Fione/Cybermax (18 grudnia 2026): [standard resolverów](docs/RESOLVER-STANDARD.md).**
 Starsze raporty i snapshoty opisują historię; nowe wdrożenia zaczynaj od wspólnej polityki.
+
+**CERT Polska działa na wszystkich sześciu resolverach.** Aktualizator sprawdza listę co 5 minut, porównuje SHA-256 i przeładowuje strefę tylko po zmianie aktywnych domen. [Integracja CERT RPZ](docs/CERT-RPZ.md).
 
 
 Nowe instalacje Cybermax z 4 listopada 2026: [uzupełnienie instalatora](docs/DNS-EXTENSIONS-INSTALL.md),
@@ -31,7 +33,7 @@ jednostki systemd, porty Fail2Ban, odnowienia TLS, testy i wycofanie.
 
 Konfiguracja referencyjna dla pary BIND 9 na Debianie: rekurencyjny resolver/cache,
 DNS-over-TLS, DNS-over-HTTPS, DNS-over-QUIC, DNSCrypt, ograniczenie otwartego resolvera, Fail2Ban oraz
-ThreatFox RPZ z aktywnym NXDOMAIN i rejestr hazardowy MF w aktywnej strefie RPZ.
+ThreatFox RPZ z aktywnym NXDOMAIN, rejestr hazardowy MF i Lista Ostrzeżeń CERT Polska.
 
 Obsługa rejestru hazardowego jest nową implementacją funkcji używanego wcześniej
 skryptu `hazardBind v0.7 [2022-02-18]`, którego nagłówek wskazuje
@@ -44,7 +46,7 @@ Publiczny adres przekierowania rejestru hazardowego to `145.237.235.240`.
 ```mermaid
 flowchart TB
     clients["Klienci ISP — IPv4 i IPv6"]
-    feeds["ThreatFox API i rejestr hazardowy MF"]
+    feeds["ThreatFox API, rejestr hazardowy MF, CERT Polska"]
 
     subgraph dns1["dns1 — samodzielny resolver"]
         acl1["nftables: ACL klientów, DROP pozostałych źródeł"]
@@ -73,22 +75,24 @@ flowchart TB
     clients -->|"DNS: UDP/TCP 53; DoT: TCP 853; DoH: TCP 443"| bind1
     clients -->|"DNS: UDP/TCP 53; DoT: TCP 853; DoH: TCP 443"| bind2
     feeds -->|"Aktualizatory RPZ"| bind1
-    bind1 -.->|"Transfer obu RPZ: AXFR/IXFR + TSIG"| bind2
+    bind1 -.->|"Transfer trzech RPZ: AXFR/IXFR + TSIG"| bind2
 ```
 
 Klienci mogą korzystać z każdego resolvera niezależnie. Połączenie dns1 → dns2
 na schemacie oznacza synchronizację RPZ, nie przekazywanie zapytań klientów.
 Oba BIND-y korzystają z dotychczasowych forwarderów.
 
-ThreatFox blokuje przez NXDOMAIN, a RPZ hazardowa zachowuje akcje feedu.
+ThreatFox blokuje przez NXDOMAIN, RPZ hazardowa zachowuje akcje feedu,
+a CERT Polska przekierowuje na `hole-sinkhole.cert.pl.`. Kolejność polityk
+zachowuje pierwszeństwo ThreatFox i antyhazardu.
 DoQ zachowuje adres klienta w BIND dzięki PROXYv2. W przypadku DNSCrypt
 BIND widzi `127.0.0.1`; kontrolę źródeł zapewnia firewall przed frontendem.
 Fail2Ban obejmuje na obu hostach UDP `53,853,8443` i TCP `53,443,853,8443`.
 Ograniczenia cache, limitów i audytu DNSCrypt opisuje
 [`DNSCRYPT-INSTALL.md`](docs/DNSCRYPT-INSTALL.md).
 
-`dns1` jest jedyną maszyną z kluczem ThreatFox i jedyną pobierającą oba źródła.
-`dns2` odbiera obie strefy RPZ po zabezpieczonym transferze TSIG. Stary model
+`dns1` jest jedyną maszyną z kluczem ThreatFox i jedyną pobierającą trzy źródła.
+`dns2` odbiera trzy strefy RPZ po zabezpieczonym transferze TSIG. Stary model
 dziesiątek tysięcy stref hazardowych został usunięty z aktywnej konfiguracji.
 
 ## Dokumentacja
@@ -107,10 +111,10 @@ rollbacku. Końcowy stan produkcji oraz kryteria ponownego otwarcia opisuje
 - `fail2ban/` — nadpisanie portów istniejących jaili DNS, w tym UDP 853;
 - `servers/` — snapshoty faktycznych konfiguracji dns1 i dns2, z zachowaniem
   ścieżek systemowych i bez sekretów;
-- `scripts/` — aktualizacja ThreatFox i rejestru hazardowego RPZ;
+- `scripts/` — aktualizatory ThreatFox, rejestru hazardowego MF i CERT Polska;
 - `systemd/` — jednostki frontendów, firewalli i cyklicznych aktualizacji;
-- `installer/bootstrap-rpz.sh` — przygotowanie obu RPZ dla roli primary lub
-  secondary;
+- `installer/bootstrap-rpz.sh` — przygotowanie ThreatFox i antyhazardu dla roli primary lub
+  secondary; osobny etap CERT opisuje [CERT-RPZ.md](docs/CERT-RPZ.md);
 - `installer/bootstrap-dnscrypt.py` — generowanie, kontrola i instalacja osobnego DNSCrypt;
 - `docs/` — wdrożenie i testy.
 

@@ -72,6 +72,5 @@ i `named.conf.rpz`, sprawdź `named-checkconf`, wykonaj `rndc reconfig` i odbió
 DNS. Następnie wykonaj to samo na dns1. Pliki dedykowane CERT można zachować
 do diagnozy, dopóki żaden aktywny include się do nich nie odwołuje.
 
-Dla Cybermax i FUZ użyć osobnych kluczy TSIG, adresów peerów i kopii
-przedwdrożeniowych. Pełny wspólny instalator obu ról wymaga jeszcze włączenia
-etapu CERT.
+Późniejsze wdrożenia na odrębnych parach FUZ i Cybermax opisuje
+[raport FUZ/Cybermax](FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md).

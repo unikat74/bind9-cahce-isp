@@ -1,13 +1,15 @@
 # Stan i zamknięcie projektu
 
-**Aktualne założenia FUZ/Fione/Cybermax (15 listopada 2026): [standard resolverów](RESOLVER-STANDARD.md).**
+**Aktualne założenia FUZ/Fione/Cybermax (18 grudnia 2026): [standard resolverów](RESOLVER-STANDARD.md).**
 Starsze raporty i snapshoty opisują historię; nowe wdrożenia zaczynaj od wspólnej polityki.
 
-Aktualny stan FUZ/Fione: cache 2 GiB, rekursja 10000, TCP 1000; firewall
-DNS/NTP, allow-query do ACL klientów, dwa TSIG i uwierzytelnione NOTIFY,
+Aktualny stan FUZ/Fione/Cybermax: cache 2 GiB, rekursja 10000, TCP 1000; firewall
+DNS/NTP, allow-query do ACL klientów, trzy TSIG i uwierzytelnione NOTIFY,
 osobne logi rotowane daily/maxsize 20M z 7 archiwami i kontrolą co godzinę,
 SSH IPv4 1h / IPv6 1d z narastaniem do 7d, DoQ health localhost.
-Antyhazard 06:00/18:00, ThreatFox 03:17 + 0–20 min (Europe/Warsaw).
+Antyhazard 06:00/18:00, ThreatFox 03:17 + 0–20 min (Europe/Warsaw), CERT co 5 minut.
+CERT uruchomiono na wszystkich sześciu resolverach 18 grudnia 2026;
+[odbiór Fione](FIONE-CERT-RPZ-2026-12-18.md) i [odbiór FUZ/Cybermax](FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md).
 Niższe limity i inna rotacja w poniższych wpisach są zapisami historycznymi.
 
 

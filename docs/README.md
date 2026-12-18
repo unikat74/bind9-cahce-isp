@@ -1,6 +1,6 @@
 # Dokumentacja projektu
 
-**Aktualne założenia FUZ/Fione/Cybermax (15 listopada 2026): [standard resolverów](RESOLVER-STANDARD.md).**
+**Aktualne założenia FUZ/Fione/Cybermax (18 grudnia 2026): [standard resolverów](RESOLVER-STANDARD.md).**
 Starsze raporty i snapshoty opisują historię; nowe wdrożenia zaczynaj od wspólnej polityki.
 
 
@@ -27,6 +27,7 @@ czytać ich wszystkich po kolei.
 | Skrócone wdrożenie obu stref RPZ | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
 | Aktualizator Listy Ostrzeżeń CERT Polska i porównanie SHA-256 | [CERT-RPZ.md](CERT-RPZ.md) |
 | Wdrożenie CERT Polska w Fione i wynik odbioru | [FIONE-CERT-RPZ-2026-12-18.md](FIONE-CERT-RPZ-2026-12-18.md) |
+| Wdrożenie CERT Polska w FUZ/Cybermax i wynik odbioru | [FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md](FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md) |
 | Diagnostyka obciążenia i zwiększanie limitów | [`DIAGNOSTICS-CAPACITY.md`](DIAGNOSTICS-CAPACITY.md) |
 | Zgodność klientów, w tym starszy MikroTik | [`CLIENT-COMPATIBILITY.md`](CLIENT-COMPATIBILITY.md) |
 | Historia migracji hazardu, IDN i rollback | [`HAZARD-RPZ-MIGRATION.md`](HAZARD-RPZ-MIGRATION.md) |

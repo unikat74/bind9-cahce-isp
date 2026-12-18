@@ -1,9 +1,11 @@
 # Aktualizator Listy Ostrzeżeń CERT Polska
 
-Integracja z BIND 9 uruchomiona w Fione 18 grudnia 2026. Wyniki odbioru,
-konfigurację i kopie opisuje [raport Fione](FIONE-CERT-RPZ-2026-12-18.md).
+Integracja z BIND 9 uruchomiona na wszystkich sześciu resolverach Fione, FUZ
+i Cybermax 18 grudnia 2026. Wyniki odbioru oraz kopie opisują
+[raport Fione](FIONE-CERT-RPZ-2026-12-18.md) i
+[raport FUZ/Cybermax](FUZ-CYBERMAX-CERT-RPZ-2026-12-18.md).
 Szablony stref są dostępne w `bind/dns1/named.conf.cert-rpz` i
-`bind/dns2/named.conf.cert-rpz`. Pozostałe pary wymagają osobnego wdrożenia.
+`bind/dns2/named.conf.cert-rpz`.
 
 ## Aktualizacja tylko przy zmianie danych
 
@@ -31,6 +33,55 @@ ponawia przeładowanie przed sprawdzeniem feedu. Znacznik oczekującej operacji
 jest usuwany po potwierdzeniu serialu przez `rndc zonestatus`, ponieważ
 `rndc reload` może zwrócić sukces już po zakolejkowaniu operacji.
 Blokada plikowa zapobiega równoczesnej modyfikacji strefy.
+
+## Dołączenie do istniejącej pary resolverów
+
+Zrób kopie `named.conf.local`, `named.conf.options` oraz używanych include RPZ
+na obu hostach. Sprawdź obecne strefy i ich seriale przez `rndc zonestatus`.
+Na primary przygotuj pliki z repozytorium i nowy klucz:
+
+```sh
+test -d /etc/bind/rpz || install -d -o root -g bind -m 2750 /etc/bind/rpz
+test -d /etc/bind/keys || install -d -o root -g bind -m 2750 /etc/bind/keys
+install -o root -g root -m 0750 scripts/update-cert-rpz /usr/local/sbin/update-cert-rpz
+install -o root -g root -m 0644 systemd/cert-rpz.service systemd/cert-rpz.timer /etc/systemd/system/
+# Wygeneruj klucz jednorazowo, tylko jeśli jeszcze nie istnieje.
+test -e /etc/bind/keys/cert-rpz-xfr.key || (umask 077; set -C; tsig-keygen -a hmac-sha256 cert-rpz-xfr > /etc/bind/keys/cert-rpz-xfr.key)
+chown root:bind /etc/bind/keys/cert-rpz-xfr.key
+chmod 0640 /etc/bind/keys/cert-rpz-xfr.key
+/usr/local/sbin/update-cert-rpz
+named-checkzone rpz.cert.pl /etc/bind/rpz/cert.rpz
+```
+
+Przenieś klucz bezpiecznie na secondary, z tymi samymi uprawnieniami. Na obu
+hostach zainstaluj odpowiedni szablon `named.conf.cert-rpz` jako
+`/etc/bind/named.conf.cert-rpz`, root:bind 0640, zastępując `DNS1_IPV4` lub
+`DNS2_IPV4` rzeczywistym adresem peer. Na secondary katalog
+`/var/cache/bind/rpz` musi należeć do bind:bind. Dodaj do lokalnej konfiguracji
+stref include `/etc/bind/named.conf.cert-rpz`. Najpierw sprawdź
+`named-checkconf` i wykonaj `rndc reconfig` na primary bez włączania polityki.
+Potwierdź gotowość strefy, wykonaj reconfig na secondary i sprawdź transfer
+oraz zgodność seriali.
+
+Po pobraniu strefy dopisz `zone "rpz.cert.pl" policy given log yes;`
+na końcu istniejącego bloku `response-policy`, za antyhazardem. Potwierdź
+`named-checkconf`, przeładuj konfigurację przez `rndc reconfig` na dns2,
+wykonaj odbiór DNS z perspektywy klienta, a następnie postępuj tak samo na dns1.
+Po odbiorze uruchom timer wyłącznie na primary:
+
+```sh
+systemd-analyze verify /etc/systemd/system/cert-rpz.service /etc/systemd/system/cert-rpz.timer
+systemctl daemon-reload
+systemctl enable --now cert-rpz.timer
+systemctl start cert-rpz.service
+systemctl list-timers cert-rpz.timer
+journalctl -u cert-rpz.service --no-pager -n 10
+```
+
+Pełny odbiór obejmuje domenę diagnostyczną `test-rpz.hole.cert.pl`, rzeczywistą
+domenę i subdomenę z listy, podpisaną zwykłą domenę, obie wcześniejsze RPZ,
+seriale i transfer z właściwym TSIG. Sprawdź wynik pierwszego automatycznego
+uruchomienia timera.
 
 ## Test na Debianie z bind9-utils
 
