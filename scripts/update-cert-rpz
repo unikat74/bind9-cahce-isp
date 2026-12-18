@@ -1,0 +1,165 @@
+#!/usr/bin/python3
+"""Update the CERT Polska warning-list RPZ only when its contents change."""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import grp
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+
+URL = "https://hole.cert.pl/domains/v2/domains.txt"
+ZONE = "rpz.cert.pl"
+SINKHOLE = "hole-sinkhole.cert.pl."
+TEST_DOMAIN = "test-rpz.hole.cert.pl"
+OUTPUT = Path("/etc/bind/rpz/cert.rpz")
+DOMAIN_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
+
+
+def download() -> bytes:
+    result = subprocess.run(
+        ["curl", "--fail", "--silent", "--show-error", "--location",
+         "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "10",
+         "--max-time", "60", URL],
+        stdout=subprocess.PIPE, check=True, timeout=65,
+    )
+    return result.stdout
+
+
+def read_metadata(path: Path) -> tuple[str, str, int]:
+    if not path.exists():
+        return "", "", 0
+    with path.open(encoding="ascii") as handle:
+        header = "".join(handle.readline() for _ in range(6))
+    source_hash = re.search(r"^; Source SHA256: ([0-9a-f]{64})$", header, re.M)
+    content_hash = re.search(r"^; Content SHA256: ([0-9a-f]{64})$", header, re.M)
+    serial = re.search(r"^@ IN SOA \S+ \S+ \( (\d+) ", header, re.M)
+    if not (source_hash and content_hash and serial):
+        raise ValueError(f"Nieznany format istniejącej strefy: {path}")
+    return source_hash[1], content_hash[1], int(serial[1])
+
+
+def active_domains(data: bytes) -> list[str]:
+    domains = set()
+    for number, line in enumerate(data.decode("ascii").splitlines(), 1):
+        domain = line.strip().lower()
+        if not DOMAIN_RE.fullmatch(domain):
+            raise ValueError(f"Nieprawidłowa domena CERT w wierszu {number}")
+        # The maximum DNS name length includes the wildcard and RPZ zone suffix.
+        if len(f"*.{domain}.{ZONE}") > 253:
+            raise ValueError(f"Za długa nazwa RPZ w wierszu {number}")
+        domains.add(domain)
+    if not domains:
+        raise ValueError("Pusta lista CERT; zachowuję poprzednią strefę")
+    return sorted(domains)
+
+
+def zone_text(domains: list[str], source_hash: str, content_hash: str, serial: int) -> str:
+    lines = [
+        "$TTL 300",
+        f"; Source SHA256: {source_hash}",
+        f"; Content SHA256: {content_hash}",
+        f"; Active domains: {len(domains)}",
+        f"@ IN SOA localhost. root.localhost. ( {serial} 300 60 604800 300 )",
+        "@ IN NS localhost.",
+    ]
+    for domain in domains:
+        lines.extend((f"{domain} IN CNAME {SINKHOLE}", f"*.{domain} IN CNAME {SINKHOLE}"))
+    # The official RPZ export includes this diagnostic entry separately from TXT.
+    if TEST_DOMAIN not in domains:
+        lines.append(f"{TEST_DOMAIN} IN CNAME {SINKHOLE}")
+    return "\n".join(lines) + "\n"
+
+
+def install_zone(path: Path, text: str, group: str, pending: Path | None) -> None:
+    fd, filename = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    temporary = Path(filename)
+    try:
+        with os.fdopen(fd, "w", encoding="ascii") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, 0o640)
+        os.chown(temporary, -1, grp.getgrnam(group).gr_gid)
+        subprocess.run(["named-checkzone", "-q", ZONE, str(temporary)], check=True)
+        if pending is not None:
+            pending.touch(mode=0o600)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def loaded_serial() -> int:
+    result = subprocess.run(["rndc", "zonestatus", ZONE], capture_output=True, text=True, check=True)
+    serial = re.search(r"^serial:\s*(\d+)\s*$", result.stdout, re.M)
+    if serial is None:
+        raise RuntimeError(f"Nie można odczytać serialu strefy {ZONE}")
+    return int(serial[1])
+
+
+def reload_pending(path: Path, expected_serial: int) -> None:
+    if not path.exists():
+        return
+    if loaded_serial() != expected_serial:
+        subprocess.run(["rndc", "reload", ZONE], check=True)
+        # rndc reports that the operation was queued; wait for its actual load.
+        for _ in range(60):
+            if loaded_serial() == expected_serial:
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError(f"BIND nie załadował serialu {expected_serial}")
+    path.unlink()
+
+
+def update(output: Path, group: str, reload: bool) -> None:
+    pending = output.with_name(output.name + ".reload-pending")
+    output.parent.mkdir(mode=0o750, parents=True, exist_ok=True)
+    lock_path = output.with_name(output.name + ".lock")
+    with lock_path.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        # Retry an interrupted/failed reload before checking the next feed.
+        previous_source, previous_content, previous_serial = read_metadata(output)
+        if reload and previous_serial:
+            reload_pending(pending, previous_serial)
+        data = download()
+        source_hash = hashlib.sha256(data).hexdigest()
+        if source_hash == previous_source:
+            print("CERT: bez zmian (SHA-256)")
+            return
+        domains = active_domains(data)
+        content_hash = hashlib.sha256("\n".join(domains).encode("ascii")).hexdigest()
+        if content_hash == previous_content:
+            print("CERT: bez zmian na liście domen")
+            return
+        serial = max(int(time.time()), previous_serial + 1)
+        install_zone(output, zone_text(domains, source_hash, content_hash, serial), group,
+                     pending if reload else None)
+        if reload:
+            reload_pending(pending, serial)
+        print(f"CERT: zapisano {len(domains)} domen, serial {serial}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--group", default="bind")
+    parser.add_argument("--reload", action="store_true", help="Przeładuj strefę po zmianie")
+    args = parser.parse_args()
+    update(args.output, args.group, args.reload)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(f"CERT: BŁĄD: {error}", file=sys.stderr)
+        raise SystemExit(1)

@@ -1,0 +1,14 @@
+[Unit]
+Description=Aktualizacja Listy Ostrzeżeń CERT Polska RPZ
+After=network-online.target bind9.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/update-cert-rpz --reload
+User=root
+Group=root
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/bind/rpz

@@ -1,0 +1,11 @@
+// CERT Polska — primary na dns1.
+include "/etc/bind/keys/cert-rpz-xfr.key";
+zone "rpz.cert.pl" {
+    type primary;
+    file "/etc/bind/rpz/cert.rpz";
+    journal "/var/cache/bind/cert.rpz.jnl";
+    ixfr-from-differences yes;
+    allow-transfer { key "cert-rpz-xfr"; };
+    notify yes;
+    also-notify { DNS2_IPV4 key "cert-rpz-xfr"; };
+};

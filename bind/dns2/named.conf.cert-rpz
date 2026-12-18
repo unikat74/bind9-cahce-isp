@@ -1,0 +1,9 @@
+// CERT Polska — secondary na dns2.
+include "/etc/bind/keys/cert-rpz-xfr.key";
+zone "rpz.cert.pl" {
+    type secondary;
+    file "/var/cache/bind/rpz/cert.rpz";
+    primaries { DNS1_IPV4 key "cert-rpz-xfr"; };
+    allow-notify { key "cert-rpz-xfr"; };
+    allow-transfer { none; };
+};

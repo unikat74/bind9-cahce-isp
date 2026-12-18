@@ -1,0 +1,10 @@
+[Unit]
+Description=Sprawdzenie aktualizacji Listy Ostrzeżeń CERT Polska co 5 minut
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

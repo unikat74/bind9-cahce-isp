@@ -25,6 +25,8 @@ czytać ich wszystkich po kolei.
 | Wdrożone DoQ na dns2 i wyniki odbioru | [`DOQ-DNS2-DEPLOYMENT.md`](DOQ-DNS2-DEPLOYMENT.md) |
 | Wdrożone DoQ na dns1 i testy między serwerami | [`DOQ-DNS1-DEPLOYMENT.md`](DOQ-DNS1-DEPLOYMENT.md) |
 | Skrócone wdrożenie obu stref RPZ | [`DEPLOYMENT.md`](DEPLOYMENT.md) |
+| Aktualizator Listy Ostrzeżeń CERT Polska i porównanie SHA-256 | [CERT-RPZ.md](CERT-RPZ.md) |
+| Wdrożenie CERT Polska w Fione i wynik odbioru | [FIONE-CERT-RPZ-2026-12-18.md](FIONE-CERT-RPZ-2026-12-18.md) |
 | Diagnostyka obciążenia i zwiększanie limitów | [`DIAGNOSTICS-CAPACITY.md`](DIAGNOSTICS-CAPACITY.md) |
 | Zgodność klientów, w tym starszy MikroTik | [`CLIENT-COMPATIBILITY.md`](CLIENT-COMPATIBILITY.md) |
 | Historia migracji hazardu, IDN i rollback | [`HAZARD-RPZ-MIGRATION.md`](HAZARD-RPZ-MIGRATION.md) |
