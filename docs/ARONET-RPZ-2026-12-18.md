@@ -65,6 +65,34 @@ Po migracji antyhazardu i kontrolowanym restarcie odczytano odpowiednio
 309064 i 317324 KiB, z `MemAvailable` około 3 GiB na każdym hoście. Pomiary
 obejmują wpływ kontrolowanego restartu, aktualnych stref i nowego cache.
 
+## Logowanie RPZ, 18 grudnia 2026, 13:53
+
+Do istniejącego bloku `logging` na obu hostach dołączono `rpz_file` z
+`file "/var/log/named/rpz.log" size unlimited`, `severity info`, `print-time yes`
+oraz `category rpz { rpz_file; };`. Wpisy CERT mają akcję `Local-Data rewrite`
+i końcówkę `rpz.cert.pl`, wpisy antyhazardu mają `rpz.hazard.mf.gov.pl`.
+Skonfigurowano rotację godzinową ze sprawdzaniem `daily/maxsize 20M`, siedmioma
+archiwami oraz kompresją z opóźnieniem. Aronet używa wariantu wspólnej konfiguracji
+logrotate z samym `/var/log/named/rpz.log`, ponieważ `security.log` ma natywną
+rotację BIND i jest odczytywany przez istniejący jail Fail2Ban.
+
+Plik `/etc/logrotate-isp-dns.conf` przygotowano z repozytorium poleceniem:
+
+```sh
+sed '1s|/var/log/named/security.log ||' logrotate/isp-dns.conf
+```
+
+Jednostki `isp-dns-logrotate.service` i `isp-dns-logrotate.timer` zgodne ze
+wspólnym standardem. Log ma bind:bind 0640. Potwierdzono rzeczywisty zapis
+zdarzenia CERT przed i po wymuszonej rotacji oraz nowy wpis antyhazardu.
+Fail2Ban monitorował nadal `/var/log/named/security.log`. Publiczny reverse
+DNS odpowiadał po UDP/TCP z Fione.
+
+Kopie `named.conf` sprzed dołączenia logowania RPZ:
+
+- dns1 `/root/aronet-rpz-log-before-em7cmxVG`
+- dns2 `/root/aronet-rpz-log-before-niP1Psj0`
+
 ## ThreatFox
 
 Na obu hostach przygotowano osobny TSIG `threatfox-rpz-xfr`, a na dns1

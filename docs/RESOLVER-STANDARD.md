@@ -59,7 +59,10 @@ Aronet ma odrębną konfigurację ze względu na publiczne strefy odwrotne.
 18 grudnia 2026 wdrożono RPZ antyhazard i CERT oraz przygotowano ThreatFox
 do aktywacji po uzyskaniu klucza API. Globalny `allow-query { any; };` jest
 wymagany dla autorytatywnego DNS. Rekursja i cache są ograniczone ACL, a
-każda strefa RPZ ma dodatkowe `allow-query { klienci_sieci; };`.
+każda strefa RPZ ma dodatkowe `allow-query { klienci_sieci; };`. Logowanie
+wszystkich RPZ trafia do `/var/log/named/rpz.log` z tą samą rotacją jak w pozostałych
+sieciach. Aronet stosuje osobną rotację RPZ i natywną rotację security.log
+obsługiwaną przez istniejący jail Fail2Ban.
 Szczegóły: [ARONET-RPZ-2026-12-18.md](ARONET-RPZ-2026-12-18.md).
 
 ## Nowa instalacja

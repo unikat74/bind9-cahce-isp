@@ -35,6 +35,33 @@ jest usuwany po potwierdzeniu serialu przez `rndc zonestatus`, ponieważ
 `rndc reload` może zwrócić sukces już po zakolejkowaniu operacji.
 Blokada plikowa zapobiega równoczesnej modyfikacji strefy.
 
+## Logowanie zdarzeń blokowania
+
+Na wszystkich ośmiu resolverach strefa `rpz.cert.pl` ma `log yes`, a kategoria
+BIND `rpz` trafia do `/var/log/named/rpz.log`. To ten sam format zdarzeń,
+z którego korzysta ThreatFox. Akcja CERT jest `Local-Data rewrite`, ponieważ
+odpowiedź wskazuje na sinkhole, natomiast ThreatFox stosuje `NXDOMAIN rewrite`.
+Identyfikacja źródła odbywa się po nazwie strefy po `via`.
+
+```sh
+grep -E 'via .*\.rpz\.cert\.pl(\.|$)' /var/log/named/rpz.log
+tail -F /var/log/named/rpz.log | grep --line-buffered -E 'via .*\.rpz\.cert\.pl(\.|$)'
+```
+
+Test diagnostyczny `dig @127.0.0.1 test-rpz.hole.cert.pl A` zapisuje wpis typu:
+
+```text
+rpz QNAME Local-Data rewrite test-rpz.hole.cert.pl/A/IN via test-rpz.hole.cert.pl.rpz.cert.pl
+```
+
+W zapisie BIND są również czas, adres i port klienta, nazwa oraz typ zapytania.
+Wszystkie strefy RPZ korzystają z jednego pliku i mechanizmu rotacji,
+co umożliwia rozróżnianie źródeł blokad bez uruchamiania dodatkowego logowania
+wszystkich zapytań DNS. FUZ, Fione i Cybermax mają wspólną rotację plików
+security i RPZ; w Aronet rotacja RPZ jest odrębna od istniejącej rotacji
+natywnej security.log. Zdarzenia diagnostyczne są wpisami testowymi, a nie
+dowodem liczby rzeczywistych incydentów klientów.
+
 ## Dołączenie do istniejącej pary resolverów
 
 Zrób kopie `named.conf.local`, `named.conf.options` oraz używanych include RPZ
